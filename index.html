@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHRONO</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;700&family=JetBrains+Mono:wght@100;400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg: #08060f;
+  --c1: #ff3cac; --c2: #784ba0; --c3: #2b86c5;
+  --c4: #00ffe0; --c5: #fff700;
+  --white: #f0eeff; --muted: #4a4060;
+}
+html, body {
+  width:100%; min-height:100vh;
+  background: var(--bg);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+  font-family: 'JetBrains Mono', monospace;
+}
+body::before {
+  content:''; position:fixed; inset:0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity:.04; pointer-events:none; z-index:999;
+}
+.mesh {
+  position:fixed; inset:0; z-index:0;
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 20%, rgba(255,60,172,.18) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 85% 80%, rgba(43,134,197,.2) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(120,75,160,.12) 0%, transparent 70%);
+}
+.particles { position:fixed; inset:0; z-index:1; pointer-events:none; }
+.p {
+  position:absolute; border-radius:50%;
+  animation: floatUp linear infinite; opacity:0;
+}
+@keyframes floatUp {
+  0%   { transform:translateY(100vh) scale(0); opacity:0; }
+  10%  { opacity:1; }
+  90%  { opacity:.6; }
+  100% { transform:translateY(-20vh) scale(1.5); opacity:0; }
+}
+.card {
+  position:relative; z-index:10;
+  width:min(94vw,680px);
+  padding:50px 44px 44px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:32px;
+  backdrop-filter:blur(24px);
+  box-shadow: 0 0 0 1px rgba(255,60,172,.08), 0 40px 120px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06);
+  overflow:hidden;
+}
+.card::before {
+  content:''; position:absolute; width:300px; height:300px; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,60,172,.12) 0%, transparent 70%);
+  top:-80px; right:-80px; pointer-events:none;
+}
+.card::after {
+  content:''; position:absolute; width:250px; height:250px; border-radius:50%;
+  background:radial-gradient(circle, rgba(43,134,197,.1) 0%, transparent 70%);
+  bottom:-60px; left:-60px; pointer-events:none;
+}
+.label-top {
+  font-size:10px; letter-spacing:5px; text-transform:uppercase;
+  color:var(--muted); margin-bottom:36px;
+  display:flex; align-items:center; gap:10px;
+}
+.label-top::before, .label-top::after {
+  content:''; flex:1; height:1px;
+  background:linear-gradient(90deg, transparent, var(--muted), transparent);
+}
+.time-block { display:flex; align-items:flex-start; justify-content:center; gap:0; margin-bottom:8px; }
+.digits {
+  font-family:'Bebas Neue', sans-serif;
+  font-size:clamp(90px,22vw,160px); line-height:1;
+  color:var(--white); letter-spacing:-2px;
+}
+.colon {
+  font-family:'Bebas Neue', sans-serif;
+  font-size:clamp(90px,22vw,160px); line-height:1;
+  color:var(--c1); animation:blinkColon 1s step-end infinite;
+  padding:0 2px; text-shadow:0 0 30px var(--c1);
+}
+@keyframes blinkColon { 0%,49%{opacity:1} 50%,100%{opacity:.2} }
+.seconds-pill {
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:flex-end; padding-bottom:18px; padding-left:12px; gap:4px;
+}
+.sec-label { font-size:9px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; }
+.sec-digits {
+  font-family:'Bebas Neue', sans-serif; font-size:52px; line-height:1;
+  color:var(--c4); text-shadow:0 0 20px var(--c4),0 0 50px rgba(0,255,224,.3);
+}
+.meta-row {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:32px; padding:0 4px;
+}
+.ampm-badge {
+  font-family:'Bebas Neue', sans-serif; font-size:22px; letter-spacing:3px;
+  padding:5px 16px 3px; border-radius:6px;
+  background:linear-gradient(135deg, var(--c1), var(--c2));
+  color:#fff; box-shadow:0 0 20px rgba(255,60,172,.4);
+}
+.timezone { font-size:10px; letter-spacing:3px; color:var(--muted); text-transform:uppercase; }
+.day-progress { margin-bottom:28px; }
+.prog-label {
+  display:flex; justify-content:space-between;
+  font-size:9px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; margin-bottom:8px;
+}
+.prog-track { width:100%; height:3px; background:rgba(255,255,255,.06); border-radius:99px; overflow:hidden; position:relative; }
+.prog-fill {
+  height:100%;
+  background:linear-gradient(90deg, var(--c1), var(--c3), var(--c4));
+  border-radius:99px; transition:width .5s ease;
+  box-shadow:0 0 10px rgba(255,60,172,.5); position:relative;
+}
+.prog-fill::after {
+  content:''; position:absolute; right:0; top:-4px;
+  width:10px; height:10px; border-radius:50%;
+  background:var(--c4); box-shadow:0 0 10px var(--c4),0 0 20px var(--c4);
+}
+.date-block { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; margin-bottom:32px; }
+.date-tile {
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);
+  border-radius:16px; padding:18px 16px; text-align:center;
+  position:relative; overflow:hidden; transition:transform .2s,border-color .2s;
+}
+.date-tile:hover { transform:translateY(-3px); border-color:rgba(255,60,172,.3); }
+.date-tile::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg, rgba(255,60,172,.05) 0%, transparent 60%);
+  pointer-events:none;
+}
+.tile-label { font-size:8px; letter-spacing:4px; color:var(--muted); text-transform:uppercase; margin-bottom:8px; }
+.tile-value { font-family:'Bebas Neue', sans-serif; font-size:42px; line-height:1; color:var(--white); }
+.tile-value.highlight { color:var(--c1); text-shadow:0 0 20px rgba(255,60,172,.5); }
+.tile-sub { font-size:9px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; margin-top:4px; }
+.date-tile.big { padding:20px 12px; }
+.date-tile.big .tile-value { font-size:62px; color:var(--c5); text-shadow:0 0 30px rgba(255,247,0,.4); }
+.week-row { display:flex; gap:8px; justify-content:center; margin-bottom:32px; }
+.day-dot { display:flex; flex-direction:column; align-items:center; gap:6px; font-size:8px; letter-spacing:1px; color:var(--muted); text-transform:uppercase; cursor:default; flex:1; }
+.day-dot .dot {
+  width:32px; height:32px; border-radius:50%; border:1px solid rgba(255,255,255,.1);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Bebas Neue', sans-serif; font-size:13px; color:var(--muted); transition:all .3s;
+}
+.day-dot.today .dot {
+  background:linear-gradient(135deg, var(--c1), var(--c2)); border:none; color:#fff;
+  box-shadow:0 0 18px rgba(255,60,172,.5); transform:scale(1.15); font-size:14px;
+}
+.day-dot.past .dot { opacity:.35; }
+.bottom-row { display:flex; align-items:center; gap:20px; }
+.ring-wrap { position:relative; width:72px; height:72px; flex-shrink:0; }
+.ring-wrap svg { position:absolute; inset:0; transform:rotate(-90deg); }
+.ring-bg { fill:none; stroke:rgba(255,255,255,.06); stroke-width:3; }
+.ring-prog { fill:none; stroke:url(#rgrad); stroke-width:3; stroke-linecap:round; transition:stroke-dashoffset .5s ease; }
+.ring-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.ring-sec { font-family:'Bebas Neue', sans-serif; font-size:22px; line-height:1; color:var(--c4); }
+.ring-lbl { font-size:7px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; }
+.quote-area {
+  flex:1; font-family:'Space Grotesk', sans-serif;
+  font-size:13px; line-height:1.7; color:rgba(240,238,255,.45);
+  font-style:italic; border-left:2px solid rgba(255,60,172,.3);
+  padding-left:16px; transition:opacity .5s;
+}
+.quote-area strong { color:rgba(255,60,172,.7); font-style:normal; font-weight:400; }
+</style>
+</head>
+<body>
+<div class="mesh"></div>
+<div class="particles" id="particles"></div>
+
+<div class="card">
+  <div class="label-top">Chrono Display</div>
+
+  <div class="time-block">
+    <div class="digits" id="hhmm">00:00</div>
+    <div class="seconds-pill">
+      <div class="sec-digits" id="bigSec">00</div>
+      <div class="sec-label">sec</div>
+    </div>
+  </div>
+
+  <div class="meta-row">
+    <div class="ampm-badge" id="ampmBadge">AM</div>
+    <div class="timezone" id="tzLabel">Local Time</div>
+  </div>
+
+  <div class="day-progress">
+    <div class="prog-label">
+      <span>Day Progress</span>
+      <span id="progPct">0%</span>
+    </div>
+    <div class="prog-track">
+      <div class="prog-fill" id="progFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="date-block">
+    <div class="date-tile">
+      <div class="tile-label">Month</div>
+      <div class="tile-value highlight" id="tileMonth">JAN</div>
+      <div class="tile-sub" id="tileMonthNum">01</div>
+    </div>
+    <div class="date-tile big">
+      <div class="tile-label">Day</div>
+      <div class="tile-value" id="tileDay">01</div>
+      <div class="tile-sub" id="tileDayName">Monday</div>
+    </div>
+    <div class="date-tile">
+      <div class="tile-label">Year</div>
+      <div class="tile-value highlight" id="tileYear">2025</div>
+      <div class="tile-sub" id="tileWeek">Wk 01</div>
+    </div>
+  </div>
+
+  <div class="week-row" id="weekRow"></div>
+
+  <div class="bottom-row">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 72 72" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="rgrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ff3cac"/>
+            <stop offset="100%" stop-color="#00ffe0"/>
+          </linearGradient>
+        </defs>
+        <circle class="ring-bg" cx="36" cy="36" r="30"/>
+        <circle class="ring-prog" id="secRing" cx="36" cy="36" r="30"
+          stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+      </svg>
+      <div class="ring-center">
+        <div class="ring-sec" id="ringSec">00</div>
+        <div class="ring-lbl">sec</div>
+      </div>
+    </div>
+    <div class="quote-area" id="quoteArea">Loading...</div>
+  </div>
+</div>
+
+<script>
+// Particles
+const pWrap = document.getElementById('particles');
+const colors = ['#ff3cac','#784ba0','#2b86c5','#00ffe0','#fff700'];
+for (let i = 0; i < 35; i++) {
+  const p = document.createElement('div'); p.className = 'p';
+  const s = Math.random()*6+2, c = colors[Math.floor(Math.random()*colors.length)];
+  p.style.cssText = `width:${s}px;height:${s}px;background:${c};left:${Math.random()*100}%;animation-duration:${Math.random()*15+10}s;animation-delay:${Math.random()*12}s;box-shadow:0 0 ${s*2}px ${c};opacity:0;`;
+  pWrap.appendChild(p);
+}
+
+const DAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const DAYS_FULL = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function buildWeekRow(today) {
+  const wr = document.getElementById('weekRow'); wr.innerHTML = '';
+  DAYS.forEach((d, i) => {
+    const div = document.createElement('div');
+    div.className = 'day-dot' + (i===today?' today':(i<today?' past':''));
+    div.innerHTML = `<div class="dot">${d[0]}</div><span>${d}</span>`;
+    wr.appendChild(div);
+  });
+}
+
+const quotes = [
+  ["Time is the most valuable thing","you can spend."],
+  ["Every second is a fresh","beginning."],
+  ["The present moment","always will have been."],
+  ["Time flies — but you're","the navigator."],
+  ["Make each hour count,","not just pass."],
+  ["Now is the only time","that truly exists."],
+];
+let qi = Math.floor(Math.random()*quotes.length);
+function showQuote() {
+  const q = quotes[qi%quotes.length]; qi++;
+  document.getElementById('quoteArea').innerHTML = `"${q[0]}<br><strong>${q[1]}</strong>"`;
+}
+showQuote(); setInterval(showQuote, 7000);
+
+function getWeek(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay()||7));
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(),0,1));
+  return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+}
+
+function update() {
+  const n = new Date();
+  const H = n.getHours(), M = n.getMinutes(), S = n.getSeconds();
+  const h12 = H%12||12, ampm = H>=12?'PM':'AM';
+
+  document.getElementById('hhmm').textContent = `${String(h12).padStart(2,'0')}:${String(M).padStart(2,'0')}`;
+  document.getElementById('bigSec').textContent = String(S).padStart(2,'0');
+  document.getElementById('ampmBadge').textContent = ampm;
+
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    document.getElementById('tzLabel').textContent = tz.replace(/_/g,' ');
+  } catch(e){}
+
+  const dayPct = ((H*3600+M*60+S)/86400*100).toFixed(1);
+  document.getElementById('progPct').textContent = dayPct+'%';
+  document.getElementById('progFill').style.width = dayPct+'%';
+
+  document.getElementById('tileMonth').textContent = MONTHS[n.getMonth()].toUpperCase();
+  document.getElementById('tileMonthNum').textContent = String(n.getMonth()+1).padStart(2,'0');
+  document.getElementById('tileDay').textContent = String(n.getDate()).padStart(2,'0');
+  document.getElementById('tileDayName').textContent = DAYS_FULL[n.getDay()];
+  document.getElementById('tileYear').textContent = n.getFullYear();
+  document.getElementById('tileWeek').textContent = `Wk ${String(getWeek(n)).padStart(2,'0')}`;
+
+  buildWeekRow(n.getDay());
+
+  const circ = 188.5;
+  document.getElementById('secRing').style.strokeDashoffset = circ - (S/60)*circ;
+  document.getElementById('ringSec').textContent = String(S).padStart(2,'0');
+}
+
+update(); setInterval(update, 1000);
+</script>
+</body>
+</html>
+>
